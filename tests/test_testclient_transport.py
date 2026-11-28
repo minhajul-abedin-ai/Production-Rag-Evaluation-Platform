@@ -23,10 +23,22 @@ with warnings.catch_warnings(record=True) as caught:
             headers={"Authorization": "Bearer test-" + "x" * 40},
         )
 assert response.status_code == 200, response.text
-assert not [
+# HTTPX historically emitted a plain DeprecationWarning for the
+# deprecated app= shortcut; checking Starlette's warning name alone misses it.
+transport_warnings = [
     str(w.message) for w in caught
     if w.category.__name__ == "StarletteDeprecationWarning"
-], [str(w.message) for w in caught]
+    or (
+        issubclass(w.category, DeprecationWarning)
+        and "deprecated" in str(w.message).lower()
+        and "app" in str(w.message).lower()
+        and (
+            "transport" in str(w.message).lower()
+            or "shortcut" in str(w.message).lower()
+        )
+    )
+]
+assert not transport_warnings, transport_warnings
 """
     result = subprocess.run(
         [sys.executable, "-c", script],
