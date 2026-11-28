@@ -4,7 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    # Temporary integration target for regression PR #19.
+    # Remove this entry after the integration PRs are resolved.
+    branches: [main, integration/latest-runpy-seven-fixes-20261128]
 
 jobs:
   test:
