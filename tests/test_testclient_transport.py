@@ -1,0 +1,37 @@
+"""Regression coverage for TestClient transport construction in a fresh process."""
+
+import subprocess
+import sys
+
+
+def test_testclient_construction_has_no_starlette_httpx_deprecation():
+    """An import-only check cannot detect warnings raised when constructing a client."""
+    script = """
+import json
+import os
+import warnings
+
+from fastapi.testclient import TestClient
+from rag_eval.api import app
+
+os.environ["RAG_API_KEYS_JSON"] = json.dumps({"test": "test-" + "x" * 40})
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter("always")
+    with TestClient(app) as client:
+        response = client.get(
+            "/health",
+            headers={"Authorization": "Bearer test-" + "x" * 40},
+        )
+assert response.status_code == 200, response.text
+assert not [
+    str(w.message) for w in caught
+    if w.category.__name__ == "StarletteDeprecationWarning"
+], [str(w.message) for w in caught]
+"""
+    result = subprocess.run(
+        [sys.executable, "-c", script],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
