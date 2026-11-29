@@ -48,5 +48,6 @@ assert not transport_warnings, transport_warnings
         capture_output=True,
         text=True,
         check=False,
+        timeout=30,  # Fail promptly if TestClient startup or shutdown deadlocks.
     )
     assert result.returncode == 0, result.stdout + result.stderr
