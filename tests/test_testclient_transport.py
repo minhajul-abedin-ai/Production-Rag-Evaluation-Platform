@@ -11,10 +11,13 @@ import json
 import os
 import warnings
 
+# Keep the subprocess independent of developer/CI secret-file and storage settings.
+os.environ.pop("RAG_API_KEYS_FILE", None)
+os.environ.pop("RAG_STORAGE_PATH", None)
+os.environ["RAG_API_KEYS_JSON"] = json.dumps({"test": "test-" + "x" * 40})
+
 from fastapi.testclient import TestClient
 from rag_eval.api import app
-
-os.environ["RAG_API_KEYS_JSON"] = json.dumps({"test": "test-" + "x" * 40})
 with warnings.catch_warnings(record=True) as caught:
     warnings.simplefilter("always")
     with TestClient(app) as client:
