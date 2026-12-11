@@ -123,7 +123,7 @@ Open the API documentation at `http://127.0.0.1:8000/docs`.
 
 ## Authentication and tenant isolation
 
-**Breaking API change:** all routes (including `/health`) now require a bearer API key. Missing or malformed `RAG_API_KEYS_JSON` fails closed with HTTP 503. Unauthorized requests receive 401 and do not access or create indexes.
+**Breaking API change:** All data routes (including `/health`) require a bearer API key. Missing or malformed credential configuration fails closed with HTTP 503. Unauthorized requests receive 401 and do not access or create indexes.
 
 Set an environment variable before launching the server, mapping tenant IDs to distinct, high-entropy API keys of **at least 32 characters**:
 
@@ -135,7 +135,7 @@ Generate actual keys with `python -c 'import secrets; print(secrets.token_urlsaf
 
 Each tenant receives a distinct in-memory document index. Even identical document IDs are isolated across tenants. Configuration and index creation are synchronized, and operations on the same tenant are serialized to avoid interleaved writes. No user-selected tenant header is trusted.
 
-**Important limits:** This remains a single-process educational server, not a fully production-ready multi-tenant SaaS. Data are lost on restart and are not shared between workers. The static JSON key map requires manual rotation; there is no identity provider, quotas/rate limiting, persisted storage, auditable access control or enterprise authorization. Behind a production gateway, add resource limits, monitoring, persistent tenant-scoped storage and key rotation before serving external customers. The public docs UI is not protected against viewing endpoint schemas, but data endpoints require authentication.
+**Important limits:** This remains a single-process educational server, not a fully production-ready multi-tenant SaaS. By default, data are lost on restart; optional SQLite storage preserves documents across restarts in a single-process deployment. Per-tenant quotas and in-process rate limiting are implemented, but limiter state is not shared across workers. File-backed keys support rotation; there is no identity provider, distributed rate limiting, auditable access control or enterprise authorization. Before serving external customers, add gateway-level resource limits, monitoring, distributed tenant-scoped storage and managed credentials. The public docs UI is not protected against viewing endpoint schemas, but data endpoints require authentication.
 
 ## Durable storage, quotas, and credential rotation
 
@@ -167,10 +167,17 @@ Deletion removes rows from the active SQLite database but **is not secure forens
 
 ## Example API flow
 
+In a second terminal, set `RAG_DEMO_KEY` to the same tenant key configured on the server (the value below matches the local Quick start example only). Do not use this example key for remote deployments.
+
+```bash
+export RAG_DEMO_KEY='replace-with-at-least-32-random-characters-very-long'
+```
+
 ### Add documents
 
 ```bash
 curl -X POST http://127.0.0.1:8000/documents \
+  -H "Authorization: Bearer $RAG_DEMO_KEY" \
   -H "Content-Type: application/json" \
   -d '{"documents":[{"doc_id":"rag-1","text":"Retrieval-Augmented Generation combines retrieval with generation.","metadata":{"topic":"rag"}}]}'
 ```
@@ -179,6 +186,7 @@ curl -X POST http://127.0.0.1:8000/documents \
 
 ```bash
 curl -X POST http://127.0.0.1:8000/query \
+  -H "Authorization: Bearer $RAG_DEMO_KEY" \
   -H "Content-Type: application/json" \
   -d '{"question":"What is RAG?","top_k":3}'
 ```
