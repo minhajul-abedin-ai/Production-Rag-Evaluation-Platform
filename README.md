@@ -169,8 +169,15 @@ Deletion removes rows from the active SQLite database but **is not secure forens
 
 ### Add documents
 
+Use the same tenant API key configured in `RAG_API_KEYS_JSON` or
+`RAG_API_KEYS_FILE`. The examples below assume the key is stored in the
+`RAG_API_KEY` environment variable; do not put a real key in source control.
+
 ```bash
+export RAG_API_KEY='your-generated-32+-character-tenant-key'
+
 curl -X POST http://127.0.0.1:8000/documents \
+  -H "Authorization: Bearer ${RAG_API_KEY}" \
   -H "Content-Type: application/json" \
   -d '{"documents":[{"doc_id":"rag-1","text":"Retrieval-Augmented Generation combines retrieval with generation.","metadata":{"topic":"rag"}}]}'
 ```
@@ -179,8 +186,23 @@ curl -X POST http://127.0.0.1:8000/documents \
 
 ```bash
 curl -X POST http://127.0.0.1:8000/query \
+  -H "Authorization: Bearer ${RAG_API_KEY}" \
   -H "Content-Type: application/json" \
   -d '{"question":"What is RAG?","top_k":3}'
+```
+
+### Delete one document
+
+```bash
+curl -X DELETE http://127.0.0.1:8000/documents/rag-1 \
+  -H "Authorization: Bearer ${RAG_API_KEY}"
+```
+
+### Delete all documents for the authenticated tenant
+
+```bash
+curl -X DELETE http://127.0.0.1:8000/documents \
+  -H "Authorization: Bearer ${RAG_API_KEY}"
 ```
 
 ### Run a benchmark
