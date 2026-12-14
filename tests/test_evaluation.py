@@ -12,6 +12,28 @@ def test_retrieval_metrics():
     assert rr == 0.5
 
 
+def test_retrieval_metrics_deduplicates_repeated_document_ids():
+    recall, precision, rr = retrieval_metrics(
+        ["relevant", "relevant", "other"],
+        ["relevant"],
+    )
+
+    assert recall == 1.0
+    assert precision == 0.5
+    assert rr == 1.0
+
+
+def test_retrieval_metrics_duplicate_after_first_hit_does_not_change_rank():
+    recall, precision, rr = retrieval_metrics(
+        ["irrelevant", "irrelevant", "relevant"],
+        ["relevant"],
+    )
+
+    assert recall == 1.0
+    assert precision == 0.5
+    assert rr == 0.5
+
+
 def test_context_coverage():
     score = context_coverage(
         "What is retrieval augmented generation",
