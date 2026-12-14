@@ -23,12 +23,14 @@ def retrieval_metrics(
     if not relevant:
         raise ValueError("relevant_doc_ids cannot be empty")
 
-    hits = sum(1 for doc_id in retrieved_doc_ids if doc_id in relevant)
+    # Keep only each document's first occurrence in the evaluated ranking.
+    unique_retrieved = list(dict.fromkeys(retrieved_doc_ids))
+    hits = sum(1 for doc_id in unique_retrieved if doc_id in relevant)
     recall = hits / len(relevant)
-    precision = hits / len(retrieved_doc_ids) if retrieved_doc_ids else 0.0
+    precision = hits / len(unique_retrieved) if unique_retrieved else 0.0
 
     reciprocal_rank = 0.0
-    for rank, doc_id in enumerate(retrieved_doc_ids, start=1):
+    for rank, doc_id in enumerate(unique_retrieved, start=1):
         if doc_id in relevant:
             reciprocal_rank = 1.0 / rank
             break
