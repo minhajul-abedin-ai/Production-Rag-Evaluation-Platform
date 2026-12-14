@@ -10,6 +10,8 @@ The project treats retrieval evaluation as a first-class engineering concern.
 - **Context Coverage** estimates how much question terminology appears in retrieved evidence.
 - **Groundedness** estimates how much answer terminology is supported by retrieved evidence.
 
+For retrieval metrics, repeated document IDs are collapsed to their first occurrence before calculating ranking metrics. This prevents duplicate results from inflating recall or occupying multiple ranks; the first occurrence determines the document's rank.
+
 ## Why a lexical baseline?
 
 The first implementation uses TF-IDF because it is:
@@ -24,15 +26,13 @@ The retriever also expands common AI acronyms such as RAG, XAI and MRR so that a
 
 ## Benchmark data
 
-`data/benchmark.json` defines questions and relevant document IDs.
+The file data/benchmark.json defines questions and relevant document IDs.
 
 Run:
 
-```bash
-python -m rag_eval.engine \
-  --documents data/sample_documents.json \
-  --benchmark data/benchmark.json
-```
+    python -m rag_eval.engine \
+      --documents data/sample_documents.json \
+      --benchmark data/benchmark.json
 
 The output is JSON containing per-case metrics and aggregate means.
 
