@@ -59,3 +59,39 @@ def test_stopwords_only_document_returns_422_not_500():
     })
     assert response.status_code == 422
     assert test_client.get("/health", headers=HEADERS).json()["documents"] == 0
+
+
+def test_delete_all_documents_is_scoped_to_authenticated_tenant(monkeypatch):
+    tenant_a_key = "tenant-a-" + "a" * 40
+    tenant_b_key = "tenant-b-" + "b" * 40
+    monkeypatch.setenv(
+        "RAG_API_KEYS_JSON",
+        json.dumps({"tenant-a": tenant_a_key, "tenant-b": tenant_b_key}),
+    )
+    headers_a = {"Authorization": f"Bearer {tenant_a_key}"}
+    headers_b = {"Authorization": f"Bearer {tenant_b_key}"}
+    test_client = client()
+
+    for headers, doc_id in ((headers_a, "private-a"), (headers_b, "private-b")):
+        response = test_client.post(
+            "/documents",
+            headers=headers,
+            json={"documents": [{
+                "doc_id": doc_id,
+                "text": f"Tenant-specific document for {doc_id}.",
+            }]},
+        )
+        assert response.status_code == 200
+
+    deleted = test_client.delete("/documents", headers=headers_a)
+    assert deleted.status_code == 204
+    assert test_client.get("/health", headers=headers_a).json()["documents"] == 0
+    assert test_client.get("/health", headers=headers_b).json()["documents"] == 1
+
+    query_b = test_client.post(
+        "/query",
+        headers=headers_b,
+        json={"question": "Which tenant-specific document is indexed?", "top_k": 3},
+    )
+    assert query_b.status_code == 200
+    assert query_b.json()["sources"][0]["doc_id"] == "private-b"
