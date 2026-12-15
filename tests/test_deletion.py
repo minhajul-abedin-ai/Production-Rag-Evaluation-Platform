@@ -79,3 +79,40 @@ def test_delete_disk_failure_preserves_existing_index(tmp_path, monkeypatch):
     with pytest.raises(sqlite3.OperationalError):
         c.delete("/documents/one", headers=auth(ALICE))
     assert app.state.store.get("alice").engine.document_count == 1
+
+
+def test_sqlite_replace_rolls_back_delete_and_partial_insert(tmp_path):
+    """A failed multi-row replacement must preserve the previous tenant snapshot."""
+    path = str(tmp_path / "docs.db")
+    store = TenantStore(path)
+    original = [
+        Document(doc_id="one", text="Original first document"),
+        Document(doc_id="two", text="Original second document"),
+    ]
+    store._storage.replace("alice", original)
+
+    # Force the second replacement row to fail after DELETE and one INSERT ran.
+    with store._storage._connect() as conn:
+        conn.execute("""
+            CREATE TRIGGER reject_second_document
+            BEFORE INSERT ON documents
+            WHEN NEW.doc_id = 'new-two'
+            BEGIN
+                SELECT RAISE(ABORT, 'simulated mid-transaction failure');
+            END
+        """)
+
+    replacement = [
+        Document(doc_id="new-one", text="Replacement first document"),
+        Document(doc_id="new-two", text="Replacement second document"),
+    ]
+    with pytest.raises(sqlite3.IntegrityError, match="simulated mid-transaction failure"):
+        store._storage.replace("alice", replacement)
+
+    # Reopening forces verification against committed SQLite state, not memory.
+    reopened = TenantStore(path)
+    persisted = reopened._storage.load("alice")
+    assert {doc.doc_id for doc in persisted} == {"one", "two"}
+    assert {doc.text for doc in persisted} == {
+        "Original first document", "Original second document"
+    }
