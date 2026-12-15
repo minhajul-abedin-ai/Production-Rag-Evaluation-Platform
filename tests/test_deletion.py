@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from rag_eval.api import TenantStore, app
+from rag_eval.models import Document
 from rag_eval.limits import SlidingWindowLimiter
 
 ALICE = "a" * 40
