@@ -59,3 +59,18 @@ def test_stopwords_only_document_returns_422_not_500():
     })
     assert response.status_code == 422
     assert test_client.get("/health", headers=HEADERS).json()["documents"] == 0
+
+
+
+def test_testclient_import_has_no_starlette_http_deprecation():
+    """Catch the dependency warning in a fresh interpreter, not a cached import."""
+    import subprocess
+    import sys
+
+    result = subprocess.run(
+        [sys.executable, "-W", "always", "-c", "from fastapi.testclient import TestClient"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert "StarletteDeprecationWarning" not in result.stderr
