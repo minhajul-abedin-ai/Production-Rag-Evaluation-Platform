@@ -106,3 +106,41 @@ def test_documents_are_isolated_between_authenticated_tenants(monkeypatch):
     assert tenant_a_health.json()["documents"] == 1
     assert tenant_b_health.status_code == 200
     assert tenant_b_health.json()["documents"] == 0
+
+def test_query_does_not_expose_another_tenants_documents(monkeypatch):
+    tenant_a_key = "tenant-a-" + "a" * 40
+    tenant_b_key = "tenant-b-" + "b" * 40
+    monkeypatch.setenv(
+        "RAG_API_KEYS_JSON",
+        json.dumps({"tenant-a": tenant_a_key, "tenant-b": tenant_b_key}),
+    )
+    test_client = client()
+
+    ingest = test_client.post(
+        "/documents",
+        headers={"Authorization": f"Bearer {tenant_a_key}"},
+        json={"documents": [{
+            "doc_id": "tenant-a-private",
+            "text": "Asterion spacecraft uses a private thermal shielding design.",
+        }]},
+    )
+    assert ingest.status_code == 200
+
+    tenant_a_query = test_client.post(
+        "/query",
+        headers={"Authorization": f"Bearer {tenant_a_key}"},
+        json={"question": "What does Asterion spacecraft use?", "top_k": 3},
+    )
+    assert tenant_a_query.status_code == 200
+    assert any(
+        source["doc_id"] == "tenant-a-private"
+        for source in tenant_a_query.json()["sources"]
+    )
+
+    tenant_b_query = test_client.post(
+        "/query",
+        headers={"Authorization": f"Bearer {tenant_b_key}"},
+        json={"question": "What does Asterion spacecraft use?", "top_k": 3},
+    )
+    assert tenant_b_query.status_code == 409
+
