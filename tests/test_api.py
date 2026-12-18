@@ -59,3 +59,50 @@ def test_stopwords_only_document_returns_422_not_500():
     })
     assert response.status_code == 422
     assert test_client.get("/health", headers=HEADERS).json()["documents"] == 0
+
+
+def test_health_rejects_missing_bearer_token():
+    response = client().get("/health")
+
+    assert response.status_code == 401
+    assert response.headers["www-authenticate"] == "Bearer"
+
+
+def test_health_rejects_unknown_bearer_token():
+    response = client().get(
+        "/health",
+        headers={"Authorization": "Bearer " + "unknown-" + "x" * 40},
+    )
+
+    assert response.status_code == 401
+    assert response.headers["www-authenticate"] == "Bearer"
+
+
+def test_documents_are_isolated_between_authenticated_tenants(monkeypatch):
+    tenant_a_key = "tenant-a-" + "a" * 40
+    tenant_b_key = "tenant-b-" + "b" * 40
+    monkeypatch.setenv(
+        "RAG_API_KEYS_JSON",
+        json.dumps({"tenant-a": tenant_a_key, "tenant-b": tenant_b_key}),
+    )
+    test_client = client()
+
+    ingest = test_client.post(
+        "/documents",
+        headers={"Authorization": f"Bearer {tenant_a_key}"},
+        json={"documents": [{"doc_id": "private",
+            "text": "Tenant A private retrieval document."}]},
+    )
+    assert ingest.status_code == 200
+
+    tenant_a_health = test_client.get(
+        "/health", headers={"Authorization": f"Bearer {tenant_a_key}"}
+    )
+    tenant_b_health = test_client.get(
+        "/health", headers={"Authorization": f"Bearer {tenant_b_key}"}
+    )
+
+    assert tenant_a_health.status_code == 200
+    assert tenant_a_health.json()["documents"] == 1
+    assert tenant_b_health.status_code == 200
+    assert tenant_b_health.json()["documents"] == 0
