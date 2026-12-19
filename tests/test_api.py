@@ -143,4 +143,6 @@ def test_query_does_not_expose_another_tenants_documents(monkeypatch):
         json={"question": "What does Asterion spacecraft use?", "top_k": 3},
     )
     assert tenant_b_query.status_code == 409
+    assert "tenant-a-private" not in tenant_b_query.text
+    assert "Asterion spacecraft uses a private thermal shielding design." not in tenant_b_query.text
 
