@@ -167,6 +167,8 @@ Deletion removes rows from the active SQLite database but **is not secure forens
 
 ## Example API flow
 
+Set `RAG_API_KEY` to the same tenant key configured in `RAG_API_KEYS_JSON` or `RAG_API_KEYS_FILE` before running these examples.
+
 ### Add documents
 
 ```bash
