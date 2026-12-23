@@ -26,6 +26,20 @@ def test_health():
     assert response.json() == {"status": "ok", "documents": 0, "chunks": 0}
 
 
+def test_health_requires_valid_bearer_token():
+    test_client = client()
+
+    missing = test_client.get("/health")
+    assert missing.status_code == 401
+    assert missing.headers["www-authenticate"] == "Bearer"
+
+    invalid = test_client.get(
+        "/health", headers={"Authorization": "Bearer invalid-token"}
+    )
+    assert invalid.status_code == 401
+    assert invalid.headers["www-authenticate"] == "Bearer"
+
+
 def test_query_requires_documents():
     response = client().post(
         "/query", headers=HEADERS,
