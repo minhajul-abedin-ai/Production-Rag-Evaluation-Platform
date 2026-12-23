@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, test/httpx2-tenant-isolation-20261219, ci/enable-tenant-state-reset-ci-20261223]
   pull_request:
-    branches: [main]
+    branches: [main, test/httpx2-tenant-isolation-20261219]
 
 jobs:
   test:
