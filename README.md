@@ -169,8 +169,11 @@ Deletion removes rows from the active SQLite database but **is not secure forens
 
 ### Add documents
 
+Before running these examples, set `RAG_API_KEY` to the same tenant key configured in `RAG_API_KEYS_JSON` or `RAG_API_KEYS_FILE`. The bearer token identifies the tenant; use the same key for ingestion and querying.
+
 ```bash
 curl -X POST http://127.0.0.1:8000/documents \
+  -H "Authorization: Bearer $RAG_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"documents":[{"doc_id":"rag-1","text":"Retrieval-Augmented Generation combines retrieval with generation.","metadata":{"topic":"rag"}}]}'
 ```
@@ -179,6 +182,7 @@ curl -X POST http://127.0.0.1:8000/documents \
 
 ```bash
 curl -X POST http://127.0.0.1:8000/query \
+  -H "Authorization: Bearer $RAG_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"question":"What is RAG?","top_k":3}'
 ```
