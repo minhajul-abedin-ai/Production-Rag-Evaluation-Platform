@@ -135,7 +135,7 @@ Generate actual keys with `python -c 'import secrets; print(secrets.token_urlsaf
 
 Each tenant receives a distinct in-memory document index. Even identical document IDs are isolated across tenants. Configuration and index creation are synchronized, and operations on the same tenant are serialized to avoid interleaved writes. No user-selected tenant header is trusted.
 
-**Important limits:** This remains a single-process educational server, not a fully production-ready multi-tenant SaaS. Data are lost on restart and are not shared between workers. The static JSON key map requires manual rotation; there is no identity provider, quotas/rate limiting, persisted storage, auditable access control or enterprise authorization. Behind a production gateway, add resource limits, monitoring, persistent tenant-scoped storage and key rotation before serving external customers. The public docs UI is not protected against viewing endpoint schemas, but data endpoints require authentication.
+**Important limits:** This remains a single-process educational server, not a fully production-ready multi-tenant SaaS. When `RAG_STORAGE_PATH` is unset, data are lost on restart; optional SQLite persistence is available for a single-process deployment and is not shared safely across multiple workers. The static JSON key map requires manual rotation; there is no managed identity provider, distributed quota/rate-limit enforcement or auditable access control. The per-tenant request limits described below are in-process only. SQLite content is not encrypted by the application and requires suitable storage protection and backups. Before serving external customers, add resource limits, monitoring, encrypted and backed-up tenant-scoped storage, distributed controls and managed key rotation. The public docs UI is not protected against viewing endpoint schemas, but data endpoints require authentication.
 
 ## Durable storage, quotas, and credential rotation
 
@@ -167,10 +167,17 @@ Deletion removes rows from the active SQLite database but **is not secure forens
 
 ## Example API flow
 
+In a second terminal, set `RAG_API_KEY` to the same tenant key configured in `RAG_API_KEYS_JSON` or `RAG_API_KEYS_FILE`. The examples below use a placeholder only; replace it with the actual tenant key from your local secret configuration. Do not commit real keys or use the example value for remote deployments.
+
+```bash
+export RAG_API_KEY='replace-with-your-generated-32+-character-tenant-key'
+```
+
 ### Add documents
 
 ```bash
 curl -X POST http://127.0.0.1:8000/documents \
+  -H "Authorization: Bearer ${RAG_API_KEY}" \
   -H "Content-Type: application/json" \
   -d '{"documents":[{"doc_id":"rag-1","text":"Retrieval-Augmented Generation combines retrieval with generation.","metadata":{"topic":"rag"}}]}'
 ```
@@ -179,8 +186,23 @@ curl -X POST http://127.0.0.1:8000/documents \
 
 ```bash
 curl -X POST http://127.0.0.1:8000/query \
+  -H "Authorization: Bearer ${RAG_API_KEY}" \
   -H "Content-Type: application/json" \
   -d '{"question":"What is RAG?","top_k":3}'
+```
+
+### Delete one document
+
+```bash
+curl -X DELETE http://127.0.0.1:8000/documents/rag-1 \
+  -H "Authorization: Bearer ${RAG_API_KEY}"
+```
+
+### Delete all documents for the authenticated tenant
+
+```bash
+curl -X DELETE http://127.0.0.1:8000/documents \
+  -H "Authorization: Bearer ${RAG_API_KEY}"
 ```
 
 ### Run a benchmark
