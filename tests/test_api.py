@@ -5,6 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from rag_eval.api import TenantStore, app
+from rag_eval.limits import SlidingWindowLimiter
 
 DEMO_KEY = "demo-" + "x" * 40
 HEADERS = {"Authorization": f"Bearer {DEMO_KEY}"}
@@ -13,7 +14,8 @@ HEADERS = {"Authorization": f"Bearer {DEMO_KEY}"}
 @pytest.fixture(autouse=True)
 def reset_api(monkeypatch):
     monkeypatch.setenv("RAG_API_KEYS_JSON", json.dumps({"demo": DEMO_KEY}))
-    app.state.store = TenantStore()
+    monkeypatch.setattr(app.state, "store", TenantStore())
+    monkeypatch.setattr(app.state, "limiter", SlidingWindowLimiter())
 
 
 def client() -> TestClient:
@@ -61,7 +63,6 @@ def test_stopwords_only_document_returns_422_not_500():
     assert test_client.get("/health", headers=HEADERS).json()["documents"] == 0
 
 
-
 def test_testclient_import_has_no_starlette_http_deprecation():
     """Catch the dependency warning in a fresh interpreter, not a cached import."""
     import subprocess
@@ -75,6 +76,7 @@ def test_testclient_import_has_no_starlette_http_deprecation():
     )
     assert "StarletteDeprecationWarning" not in result.stderr
 
+
 def test_tenant_documents_are_isolated(monkeypatch):
     """A second tenant must not see, query, or delete the first tenant's documents."""
     tenant_a_key = "tenant-a-" + "a" * 40
@@ -83,8 +85,6 @@ def test_tenant_documents_are_isolated(monkeypatch):
         "RAG_API_KEYS_JSON",
         json.dumps({"tenant-a": tenant_a_key, "tenant-b": tenant_b_key}),
     )
-    # Restore the shared app store after this test so later tests cannot inherit it.
-    monkeypatch.setattr(app.state, "store", TenantStore())
     tenant_a = TestClient(app)
     tenant_b = TestClient(app)
     headers_a = {"Authorization": f"Bearer {tenant_a_key}"}

@@ -17,8 +17,8 @@ def configure(monkeypatch):
     monkeypatch.setenv("RAG_API_KEYS_JSON", json.dumps({"alice": A, "bob": B}))
     monkeypatch.delenv("RAG_API_KEYS_FILE", raising=False)
     monkeypatch.delenv("RAG_STORAGE_PATH", raising=False)
-    app.state.store = TenantStore()
-    app.state.limiter = SlidingWindowLimiter()
+    monkeypatch.setattr(app.state, "store", TenantStore())
+    monkeypatch.setattr(app.state, "limiter", SlidingWindowLimiter())
 
 
 def header(token=A):
