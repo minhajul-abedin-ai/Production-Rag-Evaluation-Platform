@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, ci/enable-restore-tenant-test-20261227]
   pull_request:
     branches: [main]
 
@@ -28,7 +28,7 @@ jobs:
 
       - name: Run benchmark smoke test
         run: |
-          python -m rag_eval.engine             --documents data/sample_documents.json             --benchmark data/benchmark.json
+          python -m rag_eval.engine --documents data/sample_documents.json --benchmark data/benchmark.json
 
       - name: Compile source
         run: python -m compileall src tests
