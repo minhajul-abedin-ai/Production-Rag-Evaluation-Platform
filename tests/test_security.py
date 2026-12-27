@@ -5,6 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from rag_eval.api import TenantStore, app
+from rag_eval.limits import SlidingWindowLimiter
 
 ALICE_KEY = "alice-" + "a" * 40
 BOB_KEY = "bob-" + "b" * 40
@@ -15,7 +16,8 @@ def configured_tenants(monkeypatch):
     monkeypatch.setenv(
         "RAG_API_KEYS_JSON", json.dumps({"alice": ALICE_KEY, "bob": BOB_KEY})
     )
-    app.state.store = TenantStore()
+    monkeypatch.setattr(app.state, "store", TenantStore())
+    monkeypatch.setattr(app.state, "limiter", SlidingWindowLimiter())
 
 
 def client() -> TestClient:
