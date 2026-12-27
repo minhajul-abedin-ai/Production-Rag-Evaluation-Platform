@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main, ci/enable-restore-tenant-test-20261227, test/restore-rag-api-state-after-tenant-test-20261222]
+    branches: [main, ci/enable-restore-tenant-test-20261227, test/restore-rag-api-state-after-tenant-test-20261222, fix/restore-autouse-store-state-20261227]
   pull_request:
-    branches: [main]
+    branches: [main, test/restore-rag-api-state-after-tenant-test-20261222]
 
 jobs:
   test:
