@@ -2,19 +2,19 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, ci/enable-restore-tenant-test-20261227, test/restore-rag-api-state-after-tenant-test-20261222, fix/restore-autouse-store-state-20261227]
   pull_request:
-    branches: [main]
+    branches: [main, test/restore-rag-api-state-after-tenant-test-20261222]
 
 jobs:
   test:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.11"
 
@@ -28,7 +28,7 @@ jobs:
 
       - name: Run benchmark smoke test
         run: |
-          python -m rag_eval.engine             --documents data/sample_documents.json             --benchmark data/benchmark.json
+          python -m rag_eval.engine --documents data/sample_documents.json --benchmark data/benchmark.json
 
       - name: Compile source
         run: python -m compileall src tests
